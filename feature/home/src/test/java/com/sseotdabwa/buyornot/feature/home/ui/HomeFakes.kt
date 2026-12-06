@@ -37,6 +37,7 @@ import com.sseotdabwa.buyornot.domain.repository.HotFeedList
 import com.sseotdabwa.buyornot.domain.repository.NotificationRepository
 import com.sseotdabwa.buyornot.domain.repository.UserPreferencesRepository
 import com.sseotdabwa.buyornot.domain.repository.UserRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -316,7 +317,12 @@ class FakePerformance : Performance {
 }
 
 class FakeHomeTabConfigRepository(
-    private val extraTabs: List<String>? = listOf(FeedCategory.CHIIKAWA.name),
+    private val categories: List<FeedCategory>? = listOf(FeedCategory.CHIIKAWA),
+    /** 완료하기 전까지 원격 설정 응답을 붙잡아 둔다. null이면 바로 응답한다. */
+    private val response: CompletableDeferred<Unit>? = null,
 ) : HomeTabConfigRepository {
-    override suspend fun getExtraHomeTabs(): List<String> = extraTabs ?: error("remote config unavailable")
+    override suspend fun getExtraHomeTabCategories(): List<FeedCategory> {
+        response?.await()
+        return categories ?: error("remote config unavailable")
+    }
 }

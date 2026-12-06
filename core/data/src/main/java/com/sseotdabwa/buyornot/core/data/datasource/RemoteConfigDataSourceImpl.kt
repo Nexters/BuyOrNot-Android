@@ -2,6 +2,7 @@ package com.sseotdabwa.buyornot.core.data.datasource
 
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings
+import com.sseotdabwa.buyornot.core.common.util.runCatchingCancellable
 import com.sseotdabwa.buyornot.domain.model.AppUpdateInfo
 import com.sseotdabwa.buyornot.domain.model.UpdateStrategy
 import kotlinx.coroutines.sync.Mutex
@@ -42,14 +43,11 @@ class RemoteConfigDataSourceImpl @Inject constructor() : RemoteConfigDataSource 
         )
     }
 
-    override suspend fun fetchExtraHomeTabs(): List<String> {
+    override suspend fun fetchExtraHomeTabs(): String {
         fetchAndActivate()
         val raw = remoteConfig.getString(KEY_HOME_EXTRA_TABS)
         Timber.tag(TAG).d("Remote Config values — homeExtraTabs=$raw")
         return raw
-            .split(",")
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
     }
 
     private suspend fun fetchAndActivate() {
@@ -75,7 +73,7 @@ class RemoteConfigDataSourceImpl @Inject constructor() : RemoteConfigDataSource 
         }
 
         val activated =
-            runCatching { remoteConfig.fetchAndActivate().await() }
+            runCatchingCancellable { remoteConfig.fetchAndActivate().await() }
                 .onFailure { Timber.tag(TAG).w(it, "fetchAndActivate failed, using cached/default values") }
                 .getOrDefault(false)
         Timber.tag(TAG).d("fetchAndActivate: activated=$activated")
@@ -89,7 +87,7 @@ class RemoteConfigDataSourceImpl @Inject constructor() : RemoteConfigDataSource 
         private const val KEY_HOME_EXTRA_TABS = "android_home_extra_tabs"
         private const val DEFAULT_VERSION = 1L
 
-        // 콘솔에서 켜기 전까지는 고정 탭 사이에 끼우는 탭(치이카와 등)을 숨긴다.
+        // 콘솔에서 켜기 전까지는 고정 탭 사이에 끼우는 카테고리 탭을 숨긴다.
         private const val DEFAULT_HOME_EXTRA_TABS = ""
         private const val FETCH_INTERVAL_SECONDS = 3600L
     }

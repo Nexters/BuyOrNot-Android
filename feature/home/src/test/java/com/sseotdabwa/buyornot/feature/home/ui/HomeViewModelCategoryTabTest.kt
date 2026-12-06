@@ -85,7 +85,7 @@ class HomeViewModelCategoryTabTest {
     @Test
     fun `원격_설정이_고른_어떤_카테고리든_탭으로_만들어_그_카테고리로_불러온다`() {
         val feedRepository = FakeFeedRepository(emptyList())
-        val viewModel = createViewModel(feedRepository, FakeHomeTabConfigRepository(listOf("FOOD")))
+        val viewModel = createViewModel(feedRepository, FakeHomeTabConfigRepository(listOf(FeedCategory.FOOD)))
 
         viewModel.handleIntent(HomeIntent.OnTabSelected(HomeTab.Category(FeedCategory.FOOD)))
 

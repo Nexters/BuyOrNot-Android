@@ -48,26 +48,17 @@ sealed interface HomeTab {
         get() = this == Feed || this is Category
 
     companion object {
-        // 탭 객체가 이 companion보다 늦게 초기화될 수 있어 값으로 두지 않고 쓸 때마다 만든다.
-        private val fixedLeading: List<HomeTab> get() = listOf(Feed, Hot)
-        private val fixedTrailing: List<HomeTab> get() = listOf(MyFeed)
+        // 탭 객체가 이 companion보다 늦게 초기화될 수 있어 처음 쓸 때 만든다.
+        private val fixedLeading: List<HomeTab> by lazy { listOf(Feed, Hot) }
+        private val fixedTrailing: List<HomeTab> by lazy { listOf(MyFeed) }
 
         /** 원격 설정을 받기 전에는 고정 탭만 노출한다. */
-        val initialVisible: List<HomeTab> get() = fixedLeading + fixedTrailing
+        val initialVisible: List<HomeTab> by lazy { fixedLeading + fixedTrailing }
 
-        /** 고정 탭 사이에 원격 설정이 고른 카테고리를 설정 순서대로 끼운다. 카테고리가 아닌 이름은 무시한다. */
-        fun visibleOf(categoryNames: List<String>): List<HomeTab> =
-            fixedLeading +
-                categoryNames
-                    .mapNotNull { name -> FeedCategory.entries.find { it.name == name } }
-                    .distinct()
-                    .map(::Category) +
-                fixedTrailing
+        fun visibleOf(extraCategories: List<FeedCategory>): List<HomeTab> = fixedLeading + extraCategories.map(::Category) + fixedTrailing
 
-        fun fromRouteKey(key: String?): HomeTab =
-            (fixedLeading + fixedTrailing).find { it.routeKey == key }
-                ?: FeedCategory.entries.find { it.name == key }?.let(::Category)
-                ?: Feed
+        // 카테고리 탭은 원격 설정을 받은 뒤에야 생기므로 화면 전환으로는 고정 탭만 연다.
+        fun fromRouteKey(key: String?): HomeTab = initialVisible.find { it.routeKey == key } ?: Feed
     }
 }
 

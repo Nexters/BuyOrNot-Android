@@ -76,10 +76,9 @@ class HomeViewModel @Inject constructor(
 
     private fun loadVisibleTabs() {
         viewModelScope.launch {
-            val names = runCatchingCancellable { homeTabConfigRepository.getExtraHomeTabs() }.getOrNull() ?: return@launch
-            val tabs = HomeTab.visibleOf(names)
-            updateState { it.copy(visibleTabs = tabs) }
-            if (uiState.value.selectedTab !in tabs) handleTabSelection(HomeTab.Feed)
+            val categories =
+                runCatchingCancellable { homeTabConfigRepository.getExtraHomeTabCategories() }.getOrNull() ?: return@launch
+            updateState { it.copy(visibleTabs = HomeTab.visibleOf(categories)) }
         }
     }
 

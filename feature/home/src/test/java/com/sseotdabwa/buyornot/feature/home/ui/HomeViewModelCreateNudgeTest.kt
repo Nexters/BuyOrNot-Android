@@ -61,7 +61,7 @@ class HomeViewModelCreateNudgeTest {
     }
 
     @Test
-    fun `치이카와_탭에서도_투표_피드처럼_넛지를_띄운다`() {
+    fun `카테고리_탭에서도_투표_피드처럼_넛지를_띄운다`() {
         val viewModel = createViewModel()
         viewModel.handleIntent(HomeIntent.OnTabSelected(HomeTab.Category(FeedCategory.CHIIKAWA)))
 
