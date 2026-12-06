@@ -59,6 +59,16 @@ class HomeViewModelCreateNudgeTest {
     }
 
     @Test
+    fun `치이카와_탭에서도_투표_피드처럼_넛지를_띄운다`() {
+        val viewModel = createViewModel()
+        viewModel.handleIntent(HomeIntent.OnTabSelected(HomeTab.CHIIKAWA))
+
+        viewModel.handleIntent(HomeIntent.OnCreateNudgeAnchorReached)
+
+        assertTrue(viewModel.uiState.value.showCreateNudge)
+    }
+
+    @Test
     fun `내_투표_탭에서는_넛지를_띄우지_않고_세션에도_남기지_않는다`() {
         val viewModel = createViewModel()
         viewModel.handleIntent(HomeIntent.OnTabSelected(HomeTab.MY_FEED))

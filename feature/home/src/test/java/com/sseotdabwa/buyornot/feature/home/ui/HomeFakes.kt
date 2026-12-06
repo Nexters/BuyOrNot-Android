@@ -85,6 +85,7 @@ fun testCommentPreview(
 data class FeedListRequest(
     val cursor: Long?,
     val feedStatus: String?,
+    val category: List<String>? = null,
 )
 
 data class HotFeedListRequest(
@@ -115,7 +116,7 @@ class FakeFeedRepository(
         feedStatus: String?,
         category: List<String>?,
     ): FeedList {
-        feedListRequests += FeedListRequest(cursor, feedStatus)
+        feedListRequests += FeedListRequest(cursor, feedStatus, category)
         return FeedList(feeds = feeds, nextCursor = feedListNextCursor, hasNext = feedListNextCursor != null)
     }
 

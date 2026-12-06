@@ -315,6 +315,7 @@ private val HomeTab.title: String
         when (this) {
             HomeTab.FEED -> "투표 피드"
             HomeTab.HOT -> "핫플 투표🔥"
+            HomeTab.CHIIKAWA -> "치이카와"
             HomeTab.MY_FEED -> "내 투표"
         }
 
@@ -462,7 +463,7 @@ private fun HomeFeedList(
 
     val currentFeeds by rememberUpdatedState(filteredFeeds)
     LaunchedEffect(listState, uiState.selectedTab) {
-        if (uiState.selectedTab != HomeTab.FEED) return@LaunchedEffect
+        if (!uiState.selectedTab.showsCreateNudge) return@LaunchedEffect
         val tracker = CreateNudgeAnchorTracker()
         snapshotFlow {
             CreateNudgeAnchorObservation(
@@ -614,21 +615,23 @@ private fun HomeFeedList(
                             ),
                     ) {
                         Spacer(modifier = Modifier.height(10.dp))
-                        FilterChipRow(
-                            selectedCategories = uiState.selectedCategories,
-                            onAllCategorySelected = { onIntent(HomeIntent.OnAllCategorySelected) },
-                            onCategoryToggled = { onIntent(HomeIntent.OnCategoryToggled(it)) },
-                            onShowSortSheet = { onIntent(HomeIntent.ShowSortSheet) },
-                            showStatusFilter = uiState.selectedTab != HomeTab.HOT,
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
+                        if (uiState.selectedTab.showsFilterRow) {
+                            FilterChipRow(
+                                selectedCategories = uiState.selectedCategories,
+                                onAllCategorySelected = { onIntent(HomeIntent.OnAllCategorySelected) },
+                                onCategoryToggled = { onIntent(HomeIntent.OnCategoryToggled(it)) },
+                                onShowSortSheet = { onIntent(HomeIntent.ShowSortSheet) },
+                                showStatusFilter = uiState.selectedTab.hasStatusFilter,
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                        }
                     }
                 }
             }
         }
 
         // 투표 상태 필터 시트 (PullToRefreshBox 최상단 → full-screen dim 적용)
-        if (uiState.showSortSheet && uiState.selectedTab != HomeTab.HOT) {
+        if (uiState.showSortSheet && uiState.selectedTab.hasStatusFilter) {
             OptionSheet(
                 title = "투표 상태",
                 options = FilterChip.entries.map { it.label },
@@ -660,6 +663,9 @@ private fun LazyListState.isItemBottomVisible(index: Int): Boolean {
     return bottom >= 0 && bottom <= layoutInfo.viewportEndOffset - layoutInfo.afterContentPadding
 }
 
+// 치이카와 글은 치이카와 탭에서 모아 보여주므로 탭과 칩에 함께 뜨지 않게 칩에서는 뺀다.
+private val FilterCategories = FeedCategory.entries - FeedCategory.CHIIKAWA
+
 /**
  * 필터 칩 행 컴포넌트
  * - 맨 좌측: 정렬 아이콘 (클릭 시 투표 상태 OptionSheet 표시 요청). [showStatusFilter]가 false면 숨긴다.
@@ -683,7 +689,7 @@ private fun FilterChipRow(
 
     // LazyRow 내 index 기준:
     //   0 → "전체" 칩
-    //   1 + i → FeedCategory.entries[i] 칩
+    //   1 + i → FilterCategories[i] 칩
     fun scrollToCenter(index: Int) {
         coroutineScope.launch {
             val layoutInfo = listState.layoutInfo
@@ -764,10 +770,10 @@ private fun FilterChipRow(
             }
 
             items(
-                count = FeedCategory.entries.size,
-                key = { index -> FeedCategory.entries[index].name },
+                count = FilterCategories.size,
+                key = { index -> FilterCategories[index].name },
             ) { index ->
-                val category = FeedCategory.entries[index]
+                val category = FilterCategories[index]
                 BuyOrNotChip(
                     text = category.displayName,
                     isSelected = category in selectedCategories,

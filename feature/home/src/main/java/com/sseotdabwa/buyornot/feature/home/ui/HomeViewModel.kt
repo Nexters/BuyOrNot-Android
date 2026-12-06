@@ -271,7 +271,7 @@ class HomeViewModel @Inject constructor(
                 loadFeeds()
             }
             is HomeIntent.ShowSortSheet ->
-                if (uiState.value.selectedTab != HomeTab.HOT) updateState { it.copy(showSortSheet = true) }
+                if (uiState.value.selectedTab.hasStatusFilter) updateState { it.copy(showSortSheet = true) }
             is HomeIntent.DismissSortSheet -> updateState { it.copy(showSortSheet = false) }
             is HomeIntent.OnFeedScreenEntered ->
                 analytics.track(
@@ -317,8 +317,7 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun handleFilterSelection(filter: FilterChip) {
-        // 핫플 투표는 진행 중인 투표만 내려와 상태 필터가 의미 없다.
-        if (uiState.value.selectedTab == HomeTab.HOT) return
+        if (!uiState.value.selectedTab.hasStatusFilter) return
         updateState {
             it.copy(
                 selectedFilter = filter,
@@ -331,7 +330,7 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun handleCreateNudgeAnchorReached() {
-        if (uiState.value.selectedTab != HomeTab.FEED || createNudgeSession.hasShown) return
+        if (!uiState.value.selectedTab.showsCreateNudge || createNudgeSession.hasShown) return
         createNudgeSession.markShown()
         updateState { it.copy(showCreateNudge = true) }
     }
@@ -785,6 +784,13 @@ class HomeViewModel @Inject constructor(
                 feedRepository
                     .getHotFeedList(cursor = cursor, category = category)
                     .let { FeedPage(it.feeds, it.nextCursor, it.hasNext) }
+            HomeTab.CHIIKAWA ->
+                feedRepository
+                    .getFeedList(
+                        cursor = cursor?.toLongOrNull(),
+                        feedStatus = null,
+                        category = listOf(FeedCategory.CHIIKAWA.name),
+                    ).toFeedPage()
             HomeTab.MY_FEED ->
                 feedRepository
                     .getMyFeeds(cursor = cursor?.toLongOrNull(), feedStatus = feedStatus)

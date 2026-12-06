@@ -12,7 +12,25 @@ import com.sseotdabwa.buyornot.domain.model.UserType
 /**
  * 홈 화면의 탭 정의
  */
-enum class HomeTab { FEED, HOT, MY_FEED }
+enum class HomeTab {
+    FEED,
+    HOT,
+    CHIIKAWA,
+    MY_FEED,
+    ;
+
+    /** 핫플 투표는 진행 중인 투표만, 치이카와는 한 카테고리만 모아 보여줘 상태 필터가 없다. */
+    val hasStatusFilter: Boolean
+        get() = this == FEED || this == MY_FEED
+
+    /** 치이카와 탭은 카테고리가 고정이라 상태 필터·카테고리 칩을 담은 필터 행을 두지 않는다. */
+    val showsFilterRow: Boolean
+        get() = this != CHIIKAWA
+
+    /** 등록 넛지는 웹과 같이 상태·인기순으로 거르지 않은 목록을 보여주는 탭에서만 띄운다. */
+    val showsCreateNudge: Boolean
+        get() = this == FEED || this == CHIIKAWA
+}
 
 /**
  * 필터 칩의 종류
