@@ -22,6 +22,7 @@ import com.sseotdabwa.buyornot.domain.model.VoteChoice
 import com.sseotdabwa.buyornot.domain.repository.CommentRepository
 import com.sseotdabwa.buyornot.domain.repository.FeedList
 import com.sseotdabwa.buyornot.domain.repository.FeedRepository
+import com.sseotdabwa.buyornot.domain.repository.HomeTabConfigRepository
 import com.sseotdabwa.buyornot.domain.repository.NotificationRepository
 import com.sseotdabwa.buyornot.domain.repository.UserPreferencesRepository
 import com.sseotdabwa.buyornot.domain.repository.UserRepository
@@ -46,6 +47,7 @@ class HomeViewModel @Inject constructor(
     private val analytics: Analytics,
     private val performance: Performance,
     private val createNudgeSession: FeedCreateNudgeSession,
+    private val homeTabConfigRepository: HomeTabConfigRepository,
 ) : BaseViewModel<HomeUiState, HomeIntent, HomeSideEffect>(HomeUiState()) {
     // 최초 피드 로딩 구간만 계측한다. loadFeeds()는 로그인 상태에서 init과
     // userPreferences collect 양쪽에서 겹쳐 호출되므로, 중복 start/stop을 흘려보내는
@@ -69,6 +71,16 @@ class HomeViewModel @Inject constructor(
         observeFeedCreated()
         observeCommentChanges()
         loadInitialData()
+        loadVisibleTabs()
+    }
+
+    private fun loadVisibleTabs() {
+        viewModelScope.launch {
+            val names = runCatchingCancellable { homeTabConfigRepository.getVisibleHomeTabs() }.getOrNull() ?: return@launch
+            val tabs = HomeTab.visibleOf(names)
+            updateState { it.copy(visibleTabs = tabs) }
+            if (uiState.value.selectedTab !in tabs) handleTabSelection(HomeTab.FEED)
+        }
     }
 
     /**
@@ -298,7 +310,8 @@ class HomeViewModel @Inject constructor(
         if (uiState.value.selectedTab != tab) handleTabSelection(tab)
     }
 
-    private fun handleTabSelection(tab: HomeTab) {
+    private fun handleTabSelection(requestedTab: HomeTab) {
+        val tab = requestedTab.takeIf { it in uiState.value.visibleTabs } ?: HomeTab.FEED
         updateState {
             it.copy(
                 selectedTab = tab,

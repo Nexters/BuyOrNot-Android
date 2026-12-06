@@ -5,6 +5,7 @@ import com.sseotdabwa.buyornot.core.data.repository.AppUpdateRepositoryImpl
 import com.sseotdabwa.buyornot.core.data.repository.AuthRepositoryImpl
 import com.sseotdabwa.buyornot.core.data.repository.CommentRepositoryImpl
 import com.sseotdabwa.buyornot.core.data.repository.FeedRepositoryImpl
+import com.sseotdabwa.buyornot.core.data.repository.HomeTabConfigRepositoryImpl
 import com.sseotdabwa.buyornot.core.data.repository.NotificationRepositoryImpl
 import com.sseotdabwa.buyornot.core.data.repository.UserPreferencesRepositoryImpl
 import com.sseotdabwa.buyornot.core.data.repository.UserRepositoryImpl
@@ -13,6 +14,7 @@ import com.sseotdabwa.buyornot.domain.repository.AppUpdateRepository
 import com.sseotdabwa.buyornot.domain.repository.AuthRepository
 import com.sseotdabwa.buyornot.domain.repository.CommentRepository
 import com.sseotdabwa.buyornot.domain.repository.FeedRepository
+import com.sseotdabwa.buyornot.domain.repository.HomeTabConfigRepository
 import com.sseotdabwa.buyornot.domain.repository.NotificationRepository
 import com.sseotdabwa.buyornot.domain.repository.UserPreferencesRepository
 import com.sseotdabwa.buyornot.domain.repository.UserRepository
@@ -47,4 +49,7 @@ internal abstract class DataModule {
 
     @Binds
     abstract fun bindAppUpdateRepository(impl: AppUpdateRepositoryImpl): AppUpdateRepository
+
+    @Binds
+    abstract fun bindHomeTabConfigRepository(impl: HomeTabConfigRepositoryImpl): HomeTabConfigRepository
 }

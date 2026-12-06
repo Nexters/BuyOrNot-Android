@@ -30,6 +30,14 @@ enum class HomeTab {
     /** 등록 넛지는 웹과 같이 상태·인기순으로 거르지 않은 목록을 보여주는 탭에서만 띄운다. */
     val showsCreateNudge: Boolean
         get() = this == FEED || this == CHIIKAWA
+
+    companion object {
+        /** 원격 설정을 받기 전에는 치이카와 탭을 숨긴다. 원격 설정의 기본값과 같다. */
+        val initialVisible: List<HomeTab> = entries - CHIIKAWA
+
+        /** 원격 설정에 있는 탭만 앱 순서대로 노출한다. 투표 피드는 기본 탭이라 항상 노출한다. */
+        fun visibleOf(names: Set<String>): List<HomeTab> = entries.filter { it == FEED || it.name in names }
+    }
 }
 
 /**
@@ -97,6 +105,7 @@ data class FeedItem(
 data class HomeUiState(
     val userType: UserType = UserType.NOT_LOGGED_IN,
     val selectedTab: HomeTab = HomeTab.FEED,
+    val visibleTabs: List<HomeTab> = HomeTab.initialVisible,
     val selectedFilter: FilterChip = FilterChip.ALL,
     val voterProfileImage: ImageModel? = null,
     val allFeeds: List<FeedItem> = emptyList(),

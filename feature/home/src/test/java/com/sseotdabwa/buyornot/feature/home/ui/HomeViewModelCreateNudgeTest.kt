@@ -26,6 +26,7 @@ class HomeViewModelCreateNudgeTest {
             analytics = FakeAnalytics(),
             performance = FakePerformance(),
             createNudgeSession = session,
+            homeTabConfigRepository = FakeHomeTabConfigRepository(),
         )
 
     @Test

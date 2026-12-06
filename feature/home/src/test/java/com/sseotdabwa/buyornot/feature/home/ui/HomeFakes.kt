@@ -32,6 +32,7 @@ import com.sseotdabwa.buyornot.domain.repository.CommentRepository
 import com.sseotdabwa.buyornot.domain.repository.CommentThreadChange
 import com.sseotdabwa.buyornot.domain.repository.FeedList
 import com.sseotdabwa.buyornot.domain.repository.FeedRepository
+import com.sseotdabwa.buyornot.domain.repository.HomeTabConfigRepository
 import com.sseotdabwa.buyornot.domain.repository.HotFeedList
 import com.sseotdabwa.buyornot.domain.repository.NotificationRepository
 import com.sseotdabwa.buyornot.domain.repository.UserPreferencesRepository
@@ -312,4 +313,10 @@ class FakeAnalytics : Analytics {
 
 class FakePerformance : Performance {
     override fun newTrace(name: String): PerfTrace = NoOpPerfTrace
+}
+
+class FakeHomeTabConfigRepository(
+    private val tabs: Set<String>? = HomeTab.entries.map { it.name }.toSet(),
+) : HomeTabConfigRepository {
+    override suspend fun getVisibleHomeTabs(): Set<String> = tabs ?: error("remote config unavailable")
 }

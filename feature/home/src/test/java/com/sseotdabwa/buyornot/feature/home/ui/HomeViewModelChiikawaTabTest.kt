@@ -19,6 +19,7 @@ class HomeViewModelChiikawaTabTest {
             analytics = FakeAnalytics(),
             performance = FakePerformance(),
             createNudgeSession = FeedCreateNudgeSession(),
+            homeTabConfigRepository = FakeHomeTabConfigRepository(),
         )
 
     @Test

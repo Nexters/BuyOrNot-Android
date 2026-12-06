@@ -288,16 +288,17 @@ private fun HomeTopBarSection(
  */
 @Composable
 private fun HomeTabSection(
+    tabs: List<HomeTab>,
     selectedTab: HomeTab,
     onTabSelected: (HomeTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
         BuyOrNotTabRow(
-            selectedTabIndex = selectedTab.ordinal,
+            selectedTabIndex = tabs.indexOf(selectedTab).coerceAtLeast(0),
             modifier = Modifier.padding(start = 20.dp),
         ) {
-            HomeTab.entries.forEach { tab ->
+            tabs.forEach { tab ->
                 BuyOrNotTab(
                     title = tab.title,
                     selected = selectedTab == tab,
@@ -598,6 +599,7 @@ private fun HomeFeedList(
                     }
 
                     HomeTabSection(
+                        tabs = uiState.visibleTabs,
                         selectedTab = uiState.selectedTab,
                         onTabSelected = { onIntent(HomeIntent.OnTabSelected(it)) },
                     )
