@@ -10,4 +10,5 @@ value class LottieResource(
 
 object BuyOrNotLotties {
     val SplashLoading = LottieResource(R.raw.splash_loading)
+    val TobongAiWriting = LottieResource(R.raw.tobong_ai_writing)
 }
