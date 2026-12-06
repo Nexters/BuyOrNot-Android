@@ -48,12 +48,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -444,8 +446,10 @@ private fun AiWritingOption(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .shadow(elevation = 12.dp, shape = shape, ambientColor = Color.Black, spotColor = Color.Black)
-                .clip(shape)
+                .dropShadow(
+                    shape = shape,
+                    shadow = Shadow(radius = 30.dp, color = Color.Black.copy(alpha = 0.1f), offset = DpOffset(x = 0.dp, y = (-21).dp)),
+                ).clip(shape)
                 .background(BuyOrNotTheme.colors.gray0)
                 .navigationBarsPadding()
                 .padding(20.dp),
@@ -465,7 +469,7 @@ private fun AiWritingOption(
                 )
                 Text(
                     text = "AI로 글쓰기",
-                    style = BuyOrNotTheme.typography.titleT5Bold,
+                    style = BuyOrNotTheme.typography.titleT4Bold,
                     color = BuyOrNotTheme.colors.gray950,
                 )
             }

@@ -3,7 +3,6 @@ package com.sseotdabwa.buyornot.feature.upload.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -21,14 +20,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.sseotdabwa.buyornot.core.designsystem.R
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.LottieConstants
+import com.airbnb.lottie.compose.rememberLottieComposition
+import com.sseotdabwa.buyornot.core.designsystem.icon.BuyOrNotLotties
 import com.sseotdabwa.buyornot.core.designsystem.theme.BuyOrNotTheme
 
 // 업로드는 짧아 첫 칸까지만 채우고, 초안 응답을 기다리는 동안 끝 직전까지 천천히 채운다.
@@ -74,9 +77,10 @@ internal fun AiWritingPopup(
             verticalArrangement = Arrangement.spacedBy(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Image(
-                painter = painterResource(R.drawable.img_tobong_loading),
-                contentDescription = null,
+            val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(BuyOrNotLotties.TobongAiWriting.resId))
+            LottieAnimation(
+                composition = composition,
+                iterations = LottieConstants.IterateForever,
                 modifier = Modifier.weight(1f),
             )
             Column(
@@ -86,7 +90,7 @@ internal fun AiWritingPopup(
                 Text(
                     text = label,
                     modifier = Modifier.fillMaxWidth(),
-                    style = BuyOrNotTheme.typography.titleT4Bold,
+                    style = BuyOrNotTheme.typography.titleT3Bold,
                     color = BuyOrNotTheme.colors.gray950,
                     textAlign = TextAlign.Center,
                 )
