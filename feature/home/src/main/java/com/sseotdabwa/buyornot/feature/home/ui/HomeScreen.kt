@@ -118,7 +118,7 @@ fun HomeRoute(
     onShareClick: (feedId: Long, title: String) -> Unit = { _, _ -> },
     onImageClick: (images: List<ImageModel>, page: Int) -> Unit = { _, _ -> },
     onFeedCommentsClick: (feedId: Long, focusCommentInput: Boolean) -> Unit = { _, _ -> },
-    initialTab: HomeTab = HomeTab.FEED,
+    initialTab: HomeTab = HomeTab.Feed,
     tabRequestId: Long = 0L,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -314,10 +314,10 @@ private fun HomeTabSection(
 private val HomeTab.title: String
     get() =
         when (this) {
-            HomeTab.FEED -> "투표 피드"
-            HomeTab.HOT -> "핫플 투표🔥"
-            HomeTab.CHIIKAWA -> "치이카와"
-            HomeTab.MY_FEED -> "내 투표"
+            HomeTab.Feed -> "투표 피드"
+            HomeTab.Hot -> "핫플 투표🔥"
+            is HomeTab.Category -> category.displayName
+            HomeTab.MyFeed -> "내 투표"
         }
 
 /**
@@ -399,7 +399,7 @@ private fun HomeFeedList(
     val filteredFeeds = uiState.feeds
     val listState = rememberLazyListState()
     val isEmptyViewVisible = filteredFeeds.isEmpty() && !uiState.isLoading && !uiState.hasError
-    val isMyFeedEmpty = uiState.selectedTab == HomeTab.MY_FEED && isEmptyViewVisible
+    val isMyFeedEmpty = uiState.selectedTab == HomeTab.MyFeed && isEmptyViewVisible
 
     var enterTimeMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LifecycleEventEffect(Lifecycle.Event.ON_START) {
@@ -558,7 +558,7 @@ private fun HomeFeedList(
 
                     else -> {
                         item {
-                            if (uiState.selectedTab == HomeTab.MY_FEED) {
+                            if (uiState.selectedTab == HomeTab.MyFeed) {
                                 HomeFeedEmptyView(
                                     modifier = Modifier.padding(top = 120.dp),
                                     title = "아직 올린 투표가 없어요",
@@ -665,9 +665,6 @@ private fun LazyListState.isItemBottomVisible(index: Int): Boolean {
     return bottom >= 0 && bottom <= layoutInfo.viewportEndOffset - layoutInfo.afterContentPadding
 }
 
-// 치이카와 글은 치이카와 탭에서 모아 보여주므로 탭과 칩에 함께 뜨지 않게 칩에서는 뺀다.
-private val FilterCategories = FeedCategory.entries - FeedCategory.CHIIKAWA
-
 /**
  * 필터 칩 행 컴포넌트
  * - 맨 좌측: 정렬 아이콘 (클릭 시 투표 상태 OptionSheet 표시 요청). [showStatusFilter]가 false면 숨긴다.
@@ -691,7 +688,7 @@ private fun FilterChipRow(
 
     // LazyRow 내 index 기준:
     //   0 → "전체" 칩
-    //   1 + i → FilterCategories[i] 칩
+    //   1 + i → FeedCategory.entries[i] 칩
     fun scrollToCenter(index: Int) {
         coroutineScope.launch {
             val layoutInfo = listState.layoutInfo
@@ -772,10 +769,10 @@ private fun FilterChipRow(
             }
 
             items(
-                count = FilterCategories.size,
-                key = { index -> FilterCategories[index].name },
+                count = FeedCategory.entries.size,
+                key = { index -> FeedCategory.entries[index].name },
             ) { index ->
-                val category = FilterCategories[index]
+                val category = FeedCategory.entries[index]
                 BuyOrNotChip(
                     text = category.displayName,
                     isSelected = category in selectedCategories,
@@ -925,7 +922,7 @@ private fun HomeScreenEmptyFeedPreview() {
                     isLoading = false,
                     userType = UserType.SOCIAL,
                     feeds = emptyList(),
-                    selectedTab = HomeTab.FEED,
+                    selectedTab = HomeTab.Feed,
                 ),
             onIntent = {},
         )
@@ -942,7 +939,7 @@ private fun HomeScreenEmptyMyFeedPreview() {
                     isLoading = false,
                     userType = UserType.SOCIAL,
                     feeds = emptyList(),
-                    selectedTab = HomeTab.MY_FEED,
+                    selectedTab = HomeTab.MyFeed,
                 ),
             onIntent = {},
         )

@@ -79,7 +79,7 @@ class HomeViewModel @Inject constructor(
             val names = runCatchingCancellable { homeTabConfigRepository.getExtraHomeTabs() }.getOrNull() ?: return@launch
             val tabs = HomeTab.visibleOf(names)
             updateState { it.copy(visibleTabs = tabs) }
-            if (uiState.value.selectedTab !in tabs) handleTabSelection(HomeTab.FEED)
+            if (uiState.value.selectedTab !in tabs) handleTabSelection(HomeTab.Feed)
         }
     }
 
@@ -137,7 +137,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             feedRepository.feedCreatedRevision
                 .drop(1)
-                .collect { handleTabSelection(HomeTab.MY_FEED) }
+                .collect { handleTabSelection(HomeTab.MyFeed) }
         }
     }
 
@@ -172,8 +172,8 @@ class HomeViewModel @Inject constructor(
                             unreadCountJob?.cancel()
                             currentUserId = null
                             isUserIdLoaded = true
-                            updateState { it.copy(selectedTab = HomeTab.FEED, unreadNotificationCount = 0) }
-                            loadFeeds(tab = HomeTab.FEED)
+                            updateState { it.copy(selectedTab = HomeTab.Feed, unreadNotificationCount = 0) }
+                            loadFeeds(tab = HomeTab.Feed)
                         }
                         lastUserType = userType
                     }
@@ -311,7 +311,7 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun handleTabSelection(requestedTab: HomeTab) {
-        val tab = requestedTab.takeIf { it in uiState.value.visibleTabs } ?: HomeTab.FEED
+        val tab = requestedTab.takeIf { it in uiState.value.visibleTabs } ?: HomeTab.Feed
         updateState {
             it.copy(
                 selectedTab = tab,
@@ -789,22 +789,22 @@ class HomeViewModel @Inject constructor(
         category: List<String>?,
     ): FeedPage =
         when (tab) {
-            HomeTab.FEED ->
+            HomeTab.Feed ->
                 feedRepository
                     .getFeedList(cursor = cursor?.toLongOrNull(), feedStatus = feedStatus, category = category)
                     .toFeedPage()
-            HomeTab.HOT ->
+            HomeTab.Hot ->
                 feedRepository
                     .getHotFeedList(cursor = cursor, category = category)
                     .let { FeedPage(it.feeds, it.nextCursor, it.hasNext) }
-            HomeTab.CHIIKAWA ->
+            is HomeTab.Category ->
                 feedRepository
                     .getFeedList(
                         cursor = cursor?.toLongOrNull(),
                         feedStatus = null,
-                        category = listOf(FeedCategory.CHIIKAWA.name),
+                        category = listOf(tab.category.name),
                     ).toFeedPage()
-            HomeTab.MY_FEED ->
+            HomeTab.MyFeed ->
                 feedRepository
                     .getMyFeeds(cursor = cursor?.toLongOrNull(), feedStatus = feedStatus)
                     .toFeedPage()

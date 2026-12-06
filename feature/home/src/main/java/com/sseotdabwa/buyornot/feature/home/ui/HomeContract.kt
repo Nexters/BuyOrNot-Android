@@ -10,40 +10,64 @@ import com.sseotdabwa.buyornot.domain.model.GUEST_AUTHOR_USER_ID
 import com.sseotdabwa.buyornot.domain.model.UserType
 
 /**
- * 홈 화면의 탭 정의
+ * 홈 화면의 탭. 투표 피드·핫플 투표·내 투표는 고정이고, 그 사이에 원격 설정이 고른 카테고리 탭을 끼운다.
  */
-enum class HomeTab {
-    FEED,
-    HOT,
-    CHIIKAWA,
-    MY_FEED,
-    ;
+@Immutable
+sealed interface HomeTab {
+    /** 화면 전환 인자에 싣는 이름. 고정 탭은 탭 이름, 카테고리 탭은 카테고리 이름이다. */
+    val routeKey: String
 
-    /** 핫플 투표는 진행 중인 투표만, 치이카와는 한 카테고리만 모아 보여줘 상태 필터가 없다. */
+    data object Feed : HomeTab {
+        override val routeKey = "FEED"
+    }
+
+    data object Hot : HomeTab {
+        override val routeKey = "HOT"
+    }
+
+    data class Category(
+        val category: FeedCategory,
+    ) : HomeTab {
+        override val routeKey: String get() = category.name
+    }
+
+    data object MyFeed : HomeTab {
+        override val routeKey = "MY_FEED"
+    }
+
+    /** 핫플 투표는 진행 중인 투표만, 카테고리 탭은 한 카테고리만 모아 보여줘 상태 필터가 없다. */
     val hasStatusFilter: Boolean
-        get() = this == FEED || this == MY_FEED
+        get() = this == Feed || this == MyFeed
 
-    /** 치이카와 탭은 카테고리가 고정이라 상태 필터·카테고리 칩을 담은 필터 행을 두지 않는다. */
+    /** 카테고리 탭은 카테고리가 고정이라 상태 필터·카테고리 칩을 담은 필터 행을 두지 않는다. */
     val showsFilterRow: Boolean
-        get() = this != CHIIKAWA
+        get() = this !is Category
 
     /** 등록 넛지는 웹과 같이 상태·인기순으로 거르지 않은 목록을 보여주는 탭에서만 띄운다. */
     val showsCreateNudge: Boolean
-        get() = this == FEED || this == CHIIKAWA
+        get() = this == Feed || this is Category
 
     companion object {
-        private val fixedLeading = listOf(FEED, HOT)
-        private val fixedTrailing = listOf(MY_FEED)
-        private val extras = entries - fixedLeading - fixedTrailing
+        // 탭 객체가 이 companion보다 늦게 초기화될 수 있어 값으로 두지 않고 쓸 때마다 만든다.
+        private val fixedLeading: List<HomeTab> get() = listOf(Feed, Hot)
+        private val fixedTrailing: List<HomeTab> get() = listOf(MyFeed)
 
         /** 원격 설정을 받기 전에는 고정 탭만 노출한다. */
-        val initialVisible: List<HomeTab> = fixedLeading + fixedTrailing
+        val initialVisible: List<HomeTab> get() = fixedLeading + fixedTrailing
 
-        /** 고정 탭(투표 피드, 핫플 투표 … 내 투표) 사이에 원격 설정이 고른 탭을 설정 순서대로 끼운다. */
-        fun visibleOf(extraTabNames: List<String>): List<HomeTab> =
+        /** 고정 탭 사이에 원격 설정이 고른 카테고리를 설정 순서대로 끼운다. 카테고리가 아닌 이름은 무시한다. */
+        fun visibleOf(categoryNames: List<String>): List<HomeTab> =
             fixedLeading +
-                extraTabNames.mapNotNull { name -> extras.find { it.name == name } }.distinct() +
+                categoryNames
+                    .mapNotNull { name -> FeedCategory.entries.find { it.name == name } }
+                    .distinct()
+                    .map(::Category) +
                 fixedTrailing
+
+        fun fromRouteKey(key: String?): HomeTab =
+            (fixedLeading + fixedTrailing).find { it.routeKey == key }
+                ?: FeedCategory.entries.find { it.name == key }?.let(::Category)
+                ?: Feed
     }
 }
 
@@ -111,7 +135,7 @@ data class FeedItem(
 @Immutable
 data class HomeUiState(
     val userType: UserType = UserType.NOT_LOGGED_IN,
-    val selectedTab: HomeTab = HomeTab.FEED,
+    val selectedTab: HomeTab = HomeTab.Feed,
     val visibleTabs: List<HomeTab> = HomeTab.initialVisible,
     val selectedFilter: FilterChip = FilterChip.ALL,
     val voterProfileImage: ImageModel? = null,

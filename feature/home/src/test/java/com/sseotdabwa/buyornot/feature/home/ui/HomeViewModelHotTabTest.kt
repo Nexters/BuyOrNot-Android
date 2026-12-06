@@ -32,10 +32,10 @@ class HomeViewModelHotTabTest {
             mapOf(null to HotFeedList(feeds = listOf(testFeed(feedId = 7), testFeed(feedId = 8)), nextCursor = null, hasNext = false))
         val viewModel = createViewModel(feedRepository)
 
-        viewModel.handleIntent(HomeIntent.OnTabSelected(HomeTab.HOT))
+        viewModel.handleIntent(HomeIntent.OnTabSelected(HomeTab.Hot))
 
         val state = viewModel.uiState.value
-        assertEquals(HomeTab.HOT, state.selectedTab)
+        assertEquals(HomeTab.Hot, state.selectedTab)
         assertEquals(listOf("7", "8"), state.feeds.map { it.id })
         assertEquals(HotFeedListRequest(cursor = null, category = null), feedRepository.hotRequests.last())
     }
@@ -49,7 +49,7 @@ class HomeViewModelHotTabTest {
                 "10_2" to HotFeedList(feeds = listOf(testFeed(feedId = 2), testFeed(feedId = 3)), nextCursor = null, hasNext = false),
             )
         val viewModel = createViewModel(feedRepository)
-        viewModel.handleIntent(HomeIntent.OnTabSelected(HomeTab.HOT))
+        viewModel.handleIntent(HomeIntent.OnTabSelected(HomeTab.Hot))
 
         viewModel.handleIntent(HomeIntent.LoadNextPage)
 
@@ -63,7 +63,7 @@ class HomeViewModelHotTabTest {
     fun `핫플_투표는_고른_카테고리를_서버에_넘긴다`() {
         val feedRepository = FakeFeedRepository(emptyList())
         val viewModel = createViewModel(feedRepository)
-        viewModel.handleIntent(HomeIntent.OnTabSelected(HomeTab.HOT))
+        viewModel.handleIntent(HomeIntent.OnTabSelected(HomeTab.Hot))
 
         viewModel.handleIntent(HomeIntent.OnCategoryToggled(FeedCategory.FOOD))
 
@@ -74,7 +74,7 @@ class HomeViewModelHotTabTest {
     fun `핫플_투표_탭에서는_투표_상태_필터를_열거나_적용하지_않는다`() {
         val feedRepository = FakeFeedRepository(emptyList())
         val viewModel = createViewModel(feedRepository)
-        viewModel.handleIntent(HomeIntent.OnTabSelected(HomeTab.HOT))
+        viewModel.handleIntent(HomeIntent.OnTabSelected(HomeTab.Hot))
         val hotRequestCount = feedRepository.hotRequests.size
         val feedListRequestCount = feedRepository.feedListRequests.size
 
@@ -105,12 +105,12 @@ class HomeViewModelHotTabTest {
         val feedRepository = FakeFeedRepository(listOf(testFeed(feedId = 1)))
         feedRepository.hotPages = mapOf(null to HotFeedList(feeds = listOf(testFeed(feedId = 7)), nextCursor = null, hasNext = false))
         val viewModel = createViewModel(feedRepository)
-        viewModel.handleIntent(HomeIntent.ApplyInitialTab(tab = HomeTab.FEED, requestId = 0L))
-        viewModel.handleIntent(HomeIntent.OnTabSelected(HomeTab.HOT))
+        viewModel.handleIntent(HomeIntent.ApplyInitialTab(tab = HomeTab.Feed, requestId = 0L))
+        viewModel.handleIntent(HomeIntent.OnTabSelected(HomeTab.Hot))
 
-        viewModel.handleIntent(HomeIntent.ApplyInitialTab(tab = HomeTab.FEED, requestId = 0L))
+        viewModel.handleIntent(HomeIntent.ApplyInitialTab(tab = HomeTab.Feed, requestId = 0L))
 
-        assertEquals(HomeTab.HOT, viewModel.uiState.value.selectedTab)
+        assertEquals(HomeTab.Hot, viewModel.uiState.value.selectedTab)
     }
 
     @Test
@@ -118,11 +118,11 @@ class HomeViewModelHotTabTest {
         val feedRepository = FakeFeedRepository(listOf(testFeed(feedId = 1)))
         feedRepository.hotPages = mapOf(null to HotFeedList(feeds = listOf(testFeed(feedId = 7)), nextCursor = null, hasNext = false))
         val viewModel = createViewModel(feedRepository)
-        viewModel.handleIntent(HomeIntent.ApplyInitialTab(tab = HomeTab.FEED, requestId = 0L))
-        viewModel.handleIntent(HomeIntent.OnTabSelected(HomeTab.HOT))
+        viewModel.handleIntent(HomeIntent.ApplyInitialTab(tab = HomeTab.Feed, requestId = 0L))
+        viewModel.handleIntent(HomeIntent.OnTabSelected(HomeTab.Hot))
 
-        viewModel.handleIntent(HomeIntent.ApplyInitialTab(tab = HomeTab.FEED, requestId = 1L))
+        viewModel.handleIntent(HomeIntent.ApplyInitialTab(tab = HomeTab.Feed, requestId = 1L))
 
-        assertEquals(HomeTab.FEED, viewModel.uiState.value.selectedTab)
+        assertEquals(HomeTab.Feed, viewModel.uiState.value.selectedTab)
     }
 }
