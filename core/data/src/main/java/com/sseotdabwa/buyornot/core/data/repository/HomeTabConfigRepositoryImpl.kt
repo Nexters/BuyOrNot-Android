@@ -7,5 +7,5 @@ import javax.inject.Inject
 class HomeTabConfigRepositoryImpl @Inject constructor(
     private val remoteConfigDataSource: RemoteConfigDataSource,
 ) : HomeTabConfigRepository {
-    override suspend fun getVisibleHomeTabs(): Set<String> = remoteConfigDataSource.fetchVisibleHomeTabs()
+    override suspend fun getExtraHomeTabs(): List<String> = remoteConfigDataSource.fetchExtraHomeTabs()
 }

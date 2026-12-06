@@ -42,15 +42,14 @@ class RemoteConfigDataSourceImpl @Inject constructor() : RemoteConfigDataSource 
         )
     }
 
-    override suspend fun fetchVisibleHomeTabs(): Set<String> {
+    override suspend fun fetchExtraHomeTabs(): List<String> {
         fetchAndActivate()
-        val raw = remoteConfig.getString(KEY_HOME_TABS)
-        Timber.tag(TAG).d("Remote Config values — homeTabs=$raw")
+        val raw = remoteConfig.getString(KEY_HOME_EXTRA_TABS)
+        Timber.tag(TAG).d("Remote Config values — homeExtraTabs=$raw")
         return raw
             .split(",")
             .map { it.trim() }
             .filter { it.isNotEmpty() }
-            .toSet()
     }
 
     private suspend fun fetchAndActivate() {
@@ -68,7 +67,7 @@ class RemoteConfigDataSourceImpl @Inject constructor() : RemoteConfigDataSource 
                             KEY_LATEST_VERSION to DEFAULT_VERSION,
                             KEY_MINIMUM_VERSION to DEFAULT_VERSION,
                             KEY_UPDATE_STRATEGY to UpdateStrategy.NONE.name,
-                            KEY_HOME_TABS to DEFAULT_HOME_TABS,
+                            KEY_HOME_EXTRA_TABS to DEFAULT_HOME_EXTRA_TABS,
                         ),
                     ).await()
                 isConfigured = true
@@ -87,11 +86,11 @@ class RemoteConfigDataSourceImpl @Inject constructor() : RemoteConfigDataSource 
         private const val KEY_LATEST_VERSION = "android_latest_version"
         private const val KEY_MINIMUM_VERSION = "android_minimum_version"
         private const val KEY_UPDATE_STRATEGY = "android_update_strategy"
-        private const val KEY_HOME_TABS = "android_home_tabs"
+        private const val KEY_HOME_EXTRA_TABS = "android_home_extra_tabs"
         private const val DEFAULT_VERSION = 1L
 
-        // 콘솔에서 켜기 전까지는 치이카와 탭을 숨긴다.
-        private const val DEFAULT_HOME_TABS = "FEED,HOT,MY_FEED"
+        // 콘솔에서 켜기 전까지는 고정 탭 사이에 끼우는 탭(치이카와 등)을 숨긴다.
+        private const val DEFAULT_HOME_EXTRA_TABS = ""
         private const val FETCH_INTERVAL_SECONDS = 3600L
     }
 }

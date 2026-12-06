@@ -316,7 +316,7 @@ class FakePerformance : Performance {
 }
 
 class FakeHomeTabConfigRepository(
-    private val tabs: Set<String>? = HomeTab.entries.map { it.name }.toSet(),
+    private val extraTabs: List<String>? = listOf(HomeTab.CHIIKAWA.name),
 ) : HomeTabConfigRepository {
-    override suspend fun getVisibleHomeTabs(): Set<String> = tabs ?: error("remote config unavailable")
+    override suspend fun getExtraHomeTabs(): List<String> = extraTabs ?: error("remote config unavailable")
 }

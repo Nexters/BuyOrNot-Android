@@ -22,29 +22,29 @@ class HomeViewModelVisibleTabsTest {
         )
 
     @Test
-    fun `원격_설정에_치이카와가_있으면_앱_순서대로_치이카와_탭을_노출한다`() {
-        val viewModel = createViewModel(FakeHomeTabConfigRepository(setOf("MY_FEED", "CHIIKAWA", "HOT", "FEED")))
+    fun `원격_설정이_고른_탭을_핫플_투표와_내_투표_사이에_끼운다`() {
+        val viewModel = createViewModel(FakeHomeTabConfigRepository(listOf("CHIIKAWA")))
 
         assertEquals(listOf(HomeTab.FEED, HomeTab.HOT, HomeTab.CHIIKAWA, HomeTab.MY_FEED), viewModel.uiState.value.visibleTabs)
     }
 
     @Test
-    fun `원격_설정을_받지_못하면_치이카와_탭을_숨긴다`() {
-        val viewModel = createViewModel(FakeHomeTabConfigRepository(tabs = null))
+    fun `원격_설정을_받지_못하면_고정_탭만_노출한다`() {
+        val viewModel = createViewModel(FakeHomeTabConfigRepository(extraTabs = null))
 
         assertEquals(listOf(HomeTab.FEED, HomeTab.HOT, HomeTab.MY_FEED), viewModel.uiState.value.visibleTabs)
     }
 
     @Test
-    fun `원격_설정에_투표_피드가_없어도_기본_탭이라_노출한다`() {
-        val viewModel = createViewModel(FakeHomeTabConfigRepository(setOf("HOT")))
+    fun `원격_설정에_고정_탭이나_모르는_이름이_있어도_고정_탭은_한_번씩_제자리에_둔다`() {
+        val viewModel = createViewModel(FakeHomeTabConfigRepository(listOf("MY_FEED", "UNKNOWN", "CHIIKAWA", "HOT", "CHIIKAWA")))
 
-        assertEquals(listOf(HomeTab.FEED, HomeTab.HOT), viewModel.uiState.value.visibleTabs)
+        assertEquals(listOf(HomeTab.FEED, HomeTab.HOT, HomeTab.CHIIKAWA, HomeTab.MY_FEED), viewModel.uiState.value.visibleTabs)
     }
 
     @Test
     fun `숨긴_탭을_고르면_투표_피드를_보여준다`() {
-        val viewModel = createViewModel(FakeHomeTabConfigRepository(setOf("FEED", "HOT", "MY_FEED")))
+        val viewModel = createViewModel(FakeHomeTabConfigRepository(emptyList()))
         viewModel.handleIntent(HomeIntent.OnTabSelected(HomeTab.HOT))
 
         viewModel.handleIntent(HomeIntent.OnTabSelected(HomeTab.CHIIKAWA))

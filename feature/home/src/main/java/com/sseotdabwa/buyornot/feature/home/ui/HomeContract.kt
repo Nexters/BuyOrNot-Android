@@ -32,11 +32,18 @@ enum class HomeTab {
         get() = this == FEED || this == CHIIKAWA
 
     companion object {
-        /** 원격 설정을 받기 전에는 치이카와 탭을 숨긴다. 원격 설정의 기본값과 같다. */
-        val initialVisible: List<HomeTab> = entries - CHIIKAWA
+        private val fixedLeading = listOf(FEED, HOT)
+        private val fixedTrailing = listOf(MY_FEED)
+        private val extras = entries - fixedLeading - fixedTrailing
 
-        /** 원격 설정에 있는 탭만 앱 순서대로 노출한다. 투표 피드는 기본 탭이라 항상 노출한다. */
-        fun visibleOf(names: Set<String>): List<HomeTab> = entries.filter { it == FEED || it.name in names }
+        /** 원격 설정을 받기 전에는 고정 탭만 노출한다. */
+        val initialVisible: List<HomeTab> = fixedLeading + fixedTrailing
+
+        /** 고정 탭(투표 피드, 핫플 투표 … 내 투표) 사이에 원격 설정이 고른 탭을 설정 순서대로 끼운다. */
+        fun visibleOf(extraTabNames: List<String>): List<HomeTab> =
+            fixedLeading +
+                extraTabNames.mapNotNull { name -> extras.find { it.name == name } }.distinct() +
+                fixedTrailing
     }
 }
 
