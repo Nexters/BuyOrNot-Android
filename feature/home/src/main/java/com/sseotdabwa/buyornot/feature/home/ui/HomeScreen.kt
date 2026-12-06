@@ -118,7 +118,7 @@ fun HomeRoute(
     onShareClick: (feedId: Long, title: String) -> Unit = { _, _ -> },
     onImageClick: (images: List<ImageModel>, page: Int) -> Unit = { _, _ -> },
     onFeedCommentsClick: (feedId: Long, focusCommentInput: Boolean) -> Unit = { _, _ -> },
-    initialTab: HomeTab = HomeTab.FEED,
+    initialTab: HomeTab = HomeTab.Feed,
     tabRequestId: Long = 0L,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -288,16 +288,17 @@ private fun HomeTopBarSection(
  */
 @Composable
 private fun HomeTabSection(
+    tabs: List<HomeTab>,
     selectedTab: HomeTab,
     onTabSelected: (HomeTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
         BuyOrNotTabRow(
-            selectedTabIndex = selectedTab.ordinal,
+            selectedTabIndex = tabs.indexOf(selectedTab).coerceAtLeast(0),
             modifier = Modifier.padding(start = 20.dp),
         ) {
-            HomeTab.entries.forEach { tab ->
+            tabs.forEach { tab ->
                 BuyOrNotTab(
                     title = tab.title,
                     selected = selectedTab == tab,
@@ -313,9 +314,10 @@ private fun HomeTabSection(
 private val HomeTab.title: String
     get() =
         when (this) {
-            HomeTab.FEED -> "투표 피드"
-            HomeTab.HOT -> "핫플 투표🔥"
-            HomeTab.MY_FEED -> "내 투표"
+            HomeTab.Feed -> "투표 피드"
+            HomeTab.Hot -> "핫플 투표🔥"
+            is HomeTab.Category -> category.displayName
+            HomeTab.MyFeed -> "내 투표"
         }
 
 /**
@@ -397,7 +399,7 @@ private fun HomeFeedList(
     val filteredFeeds = uiState.feeds
     val listState = rememberLazyListState()
     val isEmptyViewVisible = filteredFeeds.isEmpty() && !uiState.isLoading && !uiState.hasError
-    val isMyFeedEmpty = uiState.selectedTab == HomeTab.MY_FEED && isEmptyViewVisible
+    val isMyFeedEmpty = uiState.selectedTab == HomeTab.MyFeed && isEmptyViewVisible
 
     var enterTimeMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LifecycleEventEffect(Lifecycle.Event.ON_START) {
@@ -462,7 +464,7 @@ private fun HomeFeedList(
 
     val currentFeeds by rememberUpdatedState(filteredFeeds)
     LaunchedEffect(listState, uiState.selectedTab) {
-        if (uiState.selectedTab != HomeTab.FEED) return@LaunchedEffect
+        if (!uiState.selectedTab.showsCreateNudge) return@LaunchedEffect
         val tracker = CreateNudgeAnchorTracker()
         snapshotFlow {
             CreateNudgeAnchorObservation(
@@ -556,7 +558,7 @@ private fun HomeFeedList(
 
                     else -> {
                         item {
-                            if (uiState.selectedTab == HomeTab.MY_FEED) {
+                            if (uiState.selectedTab == HomeTab.MyFeed) {
                                 HomeFeedEmptyView(
                                     modifier = Modifier.padding(top = 120.dp),
                                     title = "아직 올린 투표가 없어요",
@@ -597,6 +599,7 @@ private fun HomeFeedList(
                     }
 
                     HomeTabSection(
+                        tabs = uiState.visibleTabs,
                         selectedTab = uiState.selectedTab,
                         onTabSelected = { onIntent(HomeIntent.OnTabSelected(it)) },
                     )
@@ -614,21 +617,23 @@ private fun HomeFeedList(
                             ),
                     ) {
                         Spacer(modifier = Modifier.height(10.dp))
-                        FilterChipRow(
-                            selectedCategories = uiState.selectedCategories,
-                            onAllCategorySelected = { onIntent(HomeIntent.OnAllCategorySelected) },
-                            onCategoryToggled = { onIntent(HomeIntent.OnCategoryToggled(it)) },
-                            onShowSortSheet = { onIntent(HomeIntent.ShowSortSheet) },
-                            showStatusFilter = uiState.selectedTab != HomeTab.HOT,
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
+                        if (uiState.selectedTab.showsFilterRow) {
+                            FilterChipRow(
+                                selectedCategories = uiState.selectedCategories,
+                                onAllCategorySelected = { onIntent(HomeIntent.OnAllCategorySelected) },
+                                onCategoryToggled = { onIntent(HomeIntent.OnCategoryToggled(it)) },
+                                onShowSortSheet = { onIntent(HomeIntent.ShowSortSheet) },
+                                showStatusFilter = uiState.selectedTab.hasStatusFilter,
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                        }
                     }
                 }
             }
         }
 
         // 투표 상태 필터 시트 (PullToRefreshBox 최상단 → full-screen dim 적용)
-        if (uiState.showSortSheet && uiState.selectedTab != HomeTab.HOT) {
+        if (uiState.showSortSheet && uiState.selectedTab.hasStatusFilter) {
             OptionSheet(
                 title = "투표 상태",
                 options = FilterChip.entries.map { it.label },
@@ -917,7 +922,7 @@ private fun HomeScreenEmptyFeedPreview() {
                     isLoading = false,
                     userType = UserType.SOCIAL,
                     feeds = emptyList(),
-                    selectedTab = HomeTab.FEED,
+                    selectedTab = HomeTab.Feed,
                 ),
             onIntent = {},
         )
@@ -934,7 +939,7 @@ private fun HomeScreenEmptyMyFeedPreview() {
                     isLoading = false,
                     userType = UserType.SOCIAL,
                     feeds = emptyList(),
-                    selectedTab = HomeTab.MY_FEED,
+                    selectedTab = HomeTab.MyFeed,
                 ),
             onIntent = {},
         )

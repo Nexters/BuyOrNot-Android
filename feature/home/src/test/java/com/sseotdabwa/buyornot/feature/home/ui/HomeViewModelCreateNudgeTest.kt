@@ -1,5 +1,6 @@
 package com.sseotdabwa.buyornot.feature.home.ui
 
+import com.sseotdabwa.buyornot.domain.model.FeedCategory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -26,6 +27,7 @@ class HomeViewModelCreateNudgeTest {
             analytics = FakeAnalytics(),
             performance = FakePerformance(),
             createNudgeSession = session,
+            homeTabConfigRepository = FakeHomeTabConfigRepository(),
         )
 
     @Test
@@ -59,9 +61,19 @@ class HomeViewModelCreateNudgeTest {
     }
 
     @Test
+    fun `카테고리_탭에서도_투표_피드처럼_넛지를_띄운다`() {
+        val viewModel = createViewModel()
+        viewModel.handleIntent(HomeIntent.OnTabSelected(HomeTab.Category(FeedCategory.CHIIKAWA)))
+
+        viewModel.handleIntent(HomeIntent.OnCreateNudgeAnchorReached)
+
+        assertTrue(viewModel.uiState.value.showCreateNudge)
+    }
+
+    @Test
     fun `내_투표_탭에서는_넛지를_띄우지_않고_세션에도_남기지_않는다`() {
         val viewModel = createViewModel()
-        viewModel.handleIntent(HomeIntent.OnTabSelected(HomeTab.MY_FEED))
+        viewModel.handleIntent(HomeIntent.OnTabSelected(HomeTab.MyFeed))
 
         viewModel.handleIntent(HomeIntent.OnCreateNudgeAnchorReached)
 

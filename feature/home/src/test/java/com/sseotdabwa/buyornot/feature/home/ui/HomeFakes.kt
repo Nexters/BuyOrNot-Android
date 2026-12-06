@@ -32,10 +32,12 @@ import com.sseotdabwa.buyornot.domain.repository.CommentRepository
 import com.sseotdabwa.buyornot.domain.repository.CommentThreadChange
 import com.sseotdabwa.buyornot.domain.repository.FeedList
 import com.sseotdabwa.buyornot.domain.repository.FeedRepository
+import com.sseotdabwa.buyornot.domain.repository.HomeTabConfigRepository
 import com.sseotdabwa.buyornot.domain.repository.HotFeedList
 import com.sseotdabwa.buyornot.domain.repository.NotificationRepository
 import com.sseotdabwa.buyornot.domain.repository.UserPreferencesRepository
 import com.sseotdabwa.buyornot.domain.repository.UserRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -85,6 +87,7 @@ fun testCommentPreview(
 data class FeedListRequest(
     val cursor: Long?,
     val feedStatus: String?,
+    val category: List<String>? = null,
 )
 
 data class HotFeedListRequest(
@@ -115,7 +118,7 @@ class FakeFeedRepository(
         feedStatus: String?,
         category: List<String>?,
     ): FeedList {
-        feedListRequests += FeedListRequest(cursor, feedStatus)
+        feedListRequests += FeedListRequest(cursor, feedStatus, category)
         return FeedList(feeds = feeds, nextCursor = feedListNextCursor, hasNext = feedListNextCursor != null)
     }
 
@@ -311,4 +314,15 @@ class FakeAnalytics : Analytics {
 
 class FakePerformance : Performance {
     override fun newTrace(name: String): PerfTrace = NoOpPerfTrace
+}
+
+class FakeHomeTabConfigRepository(
+    private val categories: List<FeedCategory>? = listOf(FeedCategory.CHIIKAWA),
+    /** 완료하기 전까지 원격 설정 응답을 붙잡아 둔다. null이면 바로 응답한다. */
+    private val response: CompletableDeferred<Unit>? = null,
+) : HomeTabConfigRepository {
+    override suspend fun getExtraHomeTabCategories(): List<FeedCategory> {
+        response?.await()
+        return categories ?: error("remote config unavailable")
+    }
 }

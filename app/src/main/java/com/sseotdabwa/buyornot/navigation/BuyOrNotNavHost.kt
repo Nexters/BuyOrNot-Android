@@ -165,7 +165,7 @@ fun BuyOrNotNavHost(
             onNavigateBack = navController::popBackStack,
             onNavigateToHomeReview = {
                 navController.navigateToHomeWithTab(
-                    tab = HomeTab.MY_FEED,
+                    tab = HomeTab.MyFeed,
                     navOptions =
                         androidx.navigation.navOptions {
                             popUpTo<UploadRoute> {

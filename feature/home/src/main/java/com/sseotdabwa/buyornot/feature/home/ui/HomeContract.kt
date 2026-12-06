@@ -10,9 +10,57 @@ import com.sseotdabwa.buyornot.domain.model.GUEST_AUTHOR_USER_ID
 import com.sseotdabwa.buyornot.domain.model.UserType
 
 /**
- * 홈 화면의 탭 정의
+ * 홈 화면의 탭. 투표 피드·핫플 투표·내 투표는 고정이고, 그 사이에 원격 설정이 고른 카테고리 탭을 끼운다.
  */
-enum class HomeTab { FEED, HOT, MY_FEED }
+@Immutable
+sealed interface HomeTab {
+    /** 화면 전환 인자에 싣는 이름. 고정 탭은 탭 이름, 카테고리 탭은 카테고리 이름이다. */
+    val routeKey: String
+
+    data object Feed : HomeTab {
+        override val routeKey = "FEED"
+    }
+
+    data object Hot : HomeTab {
+        override val routeKey = "HOT"
+    }
+
+    data class Category(
+        val category: FeedCategory,
+    ) : HomeTab {
+        override val routeKey: String get() = category.name
+    }
+
+    data object MyFeed : HomeTab {
+        override val routeKey = "MY_FEED"
+    }
+
+    /** 핫플 투표는 진행 중인 투표만, 카테고리 탭은 한 카테고리만 모아 보여줘 상태 필터가 없다. */
+    val hasStatusFilter: Boolean
+        get() = this == Feed || this == MyFeed
+
+    /** 카테고리 탭은 카테고리가 고정이라 상태 필터·카테고리 칩을 담은 필터 행을 두지 않는다. */
+    val showsFilterRow: Boolean
+        get() = this !is Category
+
+    /** 등록 넛지는 웹과 같이 상태·인기순으로 거르지 않은 목록을 보여주는 탭에서만 띄운다. */
+    val showsCreateNudge: Boolean
+        get() = this == Feed || this is Category
+
+    companion object {
+        // 탭 객체가 이 companion보다 늦게 초기화될 수 있어 처음 쓸 때 만든다.
+        private val fixedLeading: List<HomeTab> by lazy { listOf(Feed, Hot) }
+        private val fixedTrailing: List<HomeTab> by lazy { listOf(MyFeed) }
+
+        /** 원격 설정을 받기 전에는 고정 탭만 노출한다. */
+        val initialVisible: List<HomeTab> by lazy { fixedLeading + fixedTrailing }
+
+        fun visibleOf(extraCategories: List<FeedCategory>): List<HomeTab> = fixedLeading + extraCategories.map(::Category) + fixedTrailing
+
+        // 카테고리 탭은 원격 설정을 받은 뒤에야 생기므로 화면 전환으로는 고정 탭만 연다.
+        fun fromRouteKey(key: String?): HomeTab = initialVisible.find { it.routeKey == key } ?: Feed
+    }
+}
 
 /**
  * 필터 칩의 종류
@@ -78,7 +126,8 @@ data class FeedItem(
 @Immutable
 data class HomeUiState(
     val userType: UserType = UserType.NOT_LOGGED_IN,
-    val selectedTab: HomeTab = HomeTab.FEED,
+    val selectedTab: HomeTab = HomeTab.Feed,
+    val visibleTabs: List<HomeTab> = HomeTab.initialVisible,
     val selectedFilter: FilterChip = FilterChip.ALL,
     val voterProfileImage: ImageModel? = null,
     val allFeeds: List<FeedItem> = emptyList(),

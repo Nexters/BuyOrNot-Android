@@ -22,6 +22,7 @@ import com.sseotdabwa.buyornot.domain.model.VoteChoice
 import com.sseotdabwa.buyornot.domain.repository.CommentRepository
 import com.sseotdabwa.buyornot.domain.repository.FeedList
 import com.sseotdabwa.buyornot.domain.repository.FeedRepository
+import com.sseotdabwa.buyornot.domain.repository.HomeTabConfigRepository
 import com.sseotdabwa.buyornot.domain.repository.NotificationRepository
 import com.sseotdabwa.buyornot.domain.repository.UserPreferencesRepository
 import com.sseotdabwa.buyornot.domain.repository.UserRepository
@@ -46,6 +47,7 @@ class HomeViewModel @Inject constructor(
     private val analytics: Analytics,
     private val performance: Performance,
     private val createNudgeSession: FeedCreateNudgeSession,
+    private val homeTabConfigRepository: HomeTabConfigRepository,
 ) : BaseViewModel<HomeUiState, HomeIntent, HomeSideEffect>(HomeUiState()) {
     // 최초 피드 로딩 구간만 계측한다. loadFeeds()는 로그인 상태에서 init과
     // userPreferences collect 양쪽에서 겹쳐 호출되므로, 중복 start/stop을 흘려보내는
@@ -69,6 +71,15 @@ class HomeViewModel @Inject constructor(
         observeFeedCreated()
         observeCommentChanges()
         loadInitialData()
+        loadVisibleTabs()
+    }
+
+    private fun loadVisibleTabs() {
+        viewModelScope.launch {
+            val categories =
+                runCatchingCancellable { homeTabConfigRepository.getExtraHomeTabCategories() }.getOrNull() ?: return@launch
+            updateState { it.copy(visibleTabs = HomeTab.visibleOf(categories)) }
+        }
     }
 
     /**
@@ -125,7 +136,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             feedRepository.feedCreatedRevision
                 .drop(1)
-                .collect { handleTabSelection(HomeTab.MY_FEED) }
+                .collect { handleTabSelection(HomeTab.MyFeed) }
         }
     }
 
@@ -160,8 +171,8 @@ class HomeViewModel @Inject constructor(
                             unreadCountJob?.cancel()
                             currentUserId = null
                             isUserIdLoaded = true
-                            updateState { it.copy(selectedTab = HomeTab.FEED, unreadNotificationCount = 0) }
-                            loadFeeds(tab = HomeTab.FEED)
+                            updateState { it.copy(selectedTab = HomeTab.Feed, unreadNotificationCount = 0) }
+                            loadFeeds(tab = HomeTab.Feed)
                         }
                         lastUserType = userType
                     }
@@ -271,7 +282,7 @@ class HomeViewModel @Inject constructor(
                 loadFeeds()
             }
             is HomeIntent.ShowSortSheet ->
-                if (uiState.value.selectedTab != HomeTab.HOT) updateState { it.copy(showSortSheet = true) }
+                if (uiState.value.selectedTab.hasStatusFilter) updateState { it.copy(showSortSheet = true) }
             is HomeIntent.DismissSortSheet -> updateState { it.copy(showSortSheet = false) }
             is HomeIntent.OnFeedScreenEntered ->
                 analytics.track(
@@ -298,7 +309,8 @@ class HomeViewModel @Inject constructor(
         if (uiState.value.selectedTab != tab) handleTabSelection(tab)
     }
 
-    private fun handleTabSelection(tab: HomeTab) {
+    private fun handleTabSelection(requestedTab: HomeTab) {
+        val tab = requestedTab.takeIf { it in uiState.value.visibleTabs } ?: HomeTab.Feed
         updateState {
             it.copy(
                 selectedTab = tab,
@@ -317,8 +329,7 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun handleFilterSelection(filter: FilterChip) {
-        // 핫플 투표는 진행 중인 투표만 내려와 상태 필터가 의미 없다.
-        if (uiState.value.selectedTab == HomeTab.HOT) return
+        if (!uiState.value.selectedTab.hasStatusFilter) return
         updateState {
             it.copy(
                 selectedFilter = filter,
@@ -331,7 +342,7 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun handleCreateNudgeAnchorReached() {
-        if (uiState.value.selectedTab != HomeTab.FEED || createNudgeSession.hasShown) return
+        if (!uiState.value.selectedTab.showsCreateNudge || createNudgeSession.hasShown) return
         createNudgeSession.markShown()
         updateState { it.copy(showCreateNudge = true) }
     }
@@ -777,15 +788,22 @@ class HomeViewModel @Inject constructor(
         category: List<String>?,
     ): FeedPage =
         when (tab) {
-            HomeTab.FEED ->
+            HomeTab.Feed ->
                 feedRepository
                     .getFeedList(cursor = cursor?.toLongOrNull(), feedStatus = feedStatus, category = category)
                     .toFeedPage()
-            HomeTab.HOT ->
+            HomeTab.Hot ->
                 feedRepository
                     .getHotFeedList(cursor = cursor, category = category)
                     .let { FeedPage(it.feeds, it.nextCursor, it.hasNext) }
-            HomeTab.MY_FEED ->
+            is HomeTab.Category ->
+                feedRepository
+                    .getFeedList(
+                        cursor = cursor?.toLongOrNull(),
+                        feedStatus = null,
+                        category = listOf(tab.category.name),
+                    ).toFeedPage()
+            HomeTab.MyFeed ->
                 feedRepository
                     .getMyFeeds(cursor = cursor?.toLongOrNull(), feedStatus = feedStatus)
                     .toFeedPage()

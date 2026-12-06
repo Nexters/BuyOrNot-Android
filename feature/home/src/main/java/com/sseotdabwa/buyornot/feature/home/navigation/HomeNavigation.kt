@@ -52,11 +52,7 @@ fun NavGraphBuilder.homeScreen(
         },
     ) { backStackEntry ->
         val route = backStackEntry.toRoute<HomeRoute>()
-        val initialTab =
-            when (route.tab) {
-                HomeTab.MY_FEED.name -> HomeTab.MY_FEED
-                else -> HomeTab.FEED
-            }
+        val initialTab = HomeTab.fromRouteKey(route.tab)
 
         HomeScreen(
             onNotificationClick = onNotificationClick,
@@ -80,5 +76,5 @@ fun NavHostController.navigateToHomeWithTab(
     tab: HomeTab,
     navOptions: NavOptions? = null,
 ) {
-    navigate(HomeRoute(tab = tab.name, tabRequestId = System.currentTimeMillis()), navOptions)
+    navigate(HomeRoute(tab = tab.routeKey, tabRequestId = System.currentTimeMillis()), navOptions)
 }
